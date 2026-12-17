@@ -1,6 +1,11 @@
 package main
 
 import (
+    "io"
+    "log/slog"
+)
+
+import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -105,7 +110,3 @@ func testLogger() *slog.Logger {
     return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-import (
-    "io"
-    "log/slog"
-)

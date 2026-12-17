@@ -1,0 +1,39 @@
+
+# Build stage
+FROM golang:1.24-alpine AS builder
+
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+ARG VERSION=dev
+
+RUN CGO_ENABLED=0 GOOS=linux \
+    go build \
+    -trimpath \
+    -ldflags="-s -w -X main.Version=${VERSION}" \
+    -o /server .
+
+# Minimal health-check utility
+FROM busybox:1.36.1-musl AS busybox
+
+# Runtime stage
+FROM gcr.io/distroless/static-debian12:nonroot
+
+COPY --from=builder /server /server
+COPY --from=busybox /bin/busybox /busybox
+
+USER nonroot:nonroot
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s \
+    --timeout=3s \
+    --start-period=5s \
+    --retries=3 \
+    CMD ["/busybox", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/health"]
+
+ENTRYPOINT ["/server"]
